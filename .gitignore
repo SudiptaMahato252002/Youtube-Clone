@@ -1,0 +1,6 @@
+Infrastructure/.terraform/
+Infrastructure/.terraform.lock.hcl
+Lambda/enqueue_job/node_modules/
+Lambda/enqueue-job-lambda.zip
+Lambda/presigned-url-lambda.zip
+Lambda/presigned_url/node_modules/
