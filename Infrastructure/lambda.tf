@@ -47,13 +47,16 @@ resource "aws_lambda_function" "enqueue_job" {
     filename="${path.module}/../Lambda/enqueue-job-lambda.zip"
     source_code_hash=filebase64sha256("${path.module}/../Lambda/enqueue-job-lambda.zip")
 
+    handler="index.handler"
+    runtime="nodejs20.x"
+
     role = aws_iam_role.enqueue_job_lambda.arn
     timeout = 10
     memory_size = 128
 
      environment {
         variables = {
-        SQS_QUEUE_URL = aws_sqs_queue.video_jobs.url
+        SQS_URL = aws_sqs_queue.video_processing_queue.url
         AWS_NODEJS_CONNECTION_REUSE_ENABLED = "1"
         }
     }

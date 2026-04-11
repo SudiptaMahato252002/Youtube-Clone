@@ -14,7 +14,12 @@ exports.handler =async(event)=>{
     try 
     {
         const body=JSON.parse(event.body||"{}")
-        const {fileName,contentType}=body
+        const {userId,fileName,contentType}=body
+        if(!userId||typeof userId!=="string")
+        {
+            return response(400,{ error: "userId is required and must be a string" });
+        }
+
         if(!fileName|| typeof fileName!=="string")
         {
             return response(400,{ error: "fileName is required and must be a string" });
@@ -26,15 +31,11 @@ exports.handler =async(event)=>{
 
         const videoId=randomUUID()
         const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_")
-        const s3Key=`raw/anonymous/${videoId}-${safeFileName}`
+        const s3Key=`raw/${userId}/${videoId}/${safeFileName}`
         const command=new PutObjectCommand({
             Bucket: RAW_BUCKET,
             Key: s3Key,
             ContentType: contentType,
-            Metadata:{
-                videoId,
-                originalFileName: safeFileName
-            }
         })
 
         const presignedUrl=await getSignedUrl(s3Client,command,{
@@ -44,6 +45,7 @@ exports.handler =async(event)=>{
         console.log(`Generated presigned URL for videoId=${videoId}, key=${s3Key}`);
 
         return response(200,{
+            userId,
             videoId,
             uploadUrl: presignedUrl,
             s3Key,

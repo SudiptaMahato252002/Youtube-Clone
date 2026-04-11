@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UploadRequest 
 {
+    private String userId;
     private String fileName;
     private String contentType;
     

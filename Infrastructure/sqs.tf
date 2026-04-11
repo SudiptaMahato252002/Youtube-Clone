@@ -7,3 +7,8 @@ resource "aws_sqs_queue" "video_processing_queue" {
         Environment = var.environment
     }
 }
+
+
+output "video_processing_queue_url" {
+  value = aws_sqs_queue.video_processing_queue.id
+}

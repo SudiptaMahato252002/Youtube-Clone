@@ -35,7 +35,7 @@ resource "aws_iam_role_policy" "presigned_url_s3" {
 
 resource "aws_iam_role" "enqueue_job_lambda" {
   name = "${var.project_name}-enqueue-job-lambda-${var.environment}"
-  assume_role_policy = jsondecode({
+  assume_role_policy = jsonencode({
         Version = "2012-10-17"
         Statement=[{
             Effect    = "Allow"
@@ -61,6 +61,77 @@ resource "aws_iam_role_policy" "enqueue_job_sqs" {
       Effect   = "Allow"
       Action   = ["sqs:SendMessage"]
       Resource = aws_sqs_queue.video_processing_queue.arn
+    }]
+  })
+}
+
+
+
+resource "aws_iam_role" "ecs_instance_role" {
+    name="ecs-instance-role"
+    assume_role_policy = jsonencode({
+        Version="2012-10-17"
+        Statement=[{
+            Effect="Allow"
+            Action="sts:AssumeRole"
+            Principal={
+                Service="ec2.amazonaws.com"
+            }
+        }]
+    })
+  
+}
+
+resource "aws_iam_role_policy_attachment" "ecs_instance_policy" {
+    role=aws_iam_role.ecs_instance_role.name
+    policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role"
+  
+}
+
+resource "aws_iam_role_policy_attachment" "ecr_pull" {
+    role = aws_iam_role.ecs_instance_role.name
+    policy_arn="arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+}
+
+resource "aws_iam_instance_profile" "ecs_instance_profile" {
+  name = "ecsInstanceProfile"
+  role = aws_iam_role.ecs_instance_role.name
+}
+
+
+resource "aws_iam_role" "ecs_task_role" {
+  name="video-worker-task-role"
+  assume_role_policy = jsonencode({
+    Version="2012-10-17"
+    Statement=[{
+        Effect="Allow"
+        Action="sts:AssumeRole"
+        Principal={
+        Service="ecs-tasks.amazonaws.com"
+    }    
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "ecs_persmissions" {
+  role = aws_iam_role.ecs_task_role.name
+  policy = jsonencode({
+    Version="2012-10-17"
+    Statement=[{
+        Effect="Allow"
+        Action = [
+          "sqs:ReceiveMessage",
+          "sqs:DeleteMessage"
+        ]
+        Resource=aws_sqs_queue.video_processing_queue.arn
+    },
+    {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject"
+        ]
+        Resource="${aws_s3_bucket.raw_videos.arn}/*"
     }]
   })
 }

@@ -22,10 +22,10 @@ import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
 public class TranscodingWorker 
 {
     // @Value("${aws.api.SQS_URL}")
-    private static final String QUEUE_URL=System.getenv("QUEUE_URL");
+    private static final String QUEUE_URL="https://sqs.ap-south-1.amazonaws.com/371061166690/video-platform-video-processing-dev";
 
     // @Value("${aws.api.BUCKET_NAME}")
-    private static final String BUCKET_NAME=System.getenv("BUCKET_NAME");
+    private static final String BUCKET_NAME="video-platform-raw-videos-dev";
 
     private final SqsClient sqs=SqsClient.create();
     private final S3Client s3=S3Client.create();
@@ -49,13 +49,16 @@ public class TranscodingWorker
             List<Message> messages=sqs.receiveMessage(request).messages();           
             for(Message message:messages)
             {
+
+                System.out.println("RAW MESSAGE: " + message.body());
                 try 
                 {
                     processMessage(message);
                     deleteMessage(message);
                     
                 } catch (Exception e) {
-                    throw new RuntimeException("Cant process message");
+                     System.err.println("❌ Error processing message:");
+                        e.printStackTrace();
                 }
                 
             }
@@ -65,29 +68,44 @@ public class TranscodingWorker
     private void processMessage(Message message)throws Exception
     {
         JsonNode event=objectMapper.readTree(message.body());
-        String key=event.get("detail").get("object").get("key").asText();
+        // String key=event.get("detail").get("object").get("key").asText();
+        String userId=event.get("userId").asText();
+        String videoId=event.get("videoId").asText();
+        String key = event.get("sourceKey").asText();
+        String bucket = event.get("sourceBucket").asText();
+
+        System.out.println("UserId:"+userId);
+        System.out.println("Bucket-name:"+bucket);
         System.out.println("Processing: " + key);
 
-        String inputFile="/tmp/input.mp4";
-        String outputFile="/tmp/output.mp4";
+        String inputFile="tmp/input.mp4";
+        String outputFile="tmp/output.mp4";
         downloadFromS3(key, inputFile);
         transcode(inputFile, outputFile);
-        uploadToS3("processed/" + Paths.get(key).getFileName().toString(), outputFile);
+        uploadToS3("processed/" +userId +"/"+videoId+"/"+Paths.get(key).getFileName().toString(), outputFile);
 
     }
 
     private void downloadFromS3(String key,String input)
     {   
         try {
+            Path path = Path.of(input);
+
+        // ✅ Create directory if not exists
+            if (path.getParent() != null) {
+                java.nio.file.Files.createDirectories(path.getParent());
+            }
             GetObjectRequest getObjectRequest=GetObjectRequest.builder()
                     .bucket(BUCKET_NAME)
                     .key(key)       
                     .build();
-            s3.getObject(getObjectRequest,Path.of(input));
+            s3.getObject(getObjectRequest,path);
         } 
         catch (Exception e) 
         {
-            throw new RuntimeException("Unable to download form S3", e);
+            System.err.println("Unable to download form S3");
+                        e.printStackTrace();
+
         }
     }
 

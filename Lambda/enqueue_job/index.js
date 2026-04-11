@@ -7,7 +7,7 @@ const TARGET_RESOLUTIONS=["720p","480p"]
 
 const results=[]
 
-exports.handler=async(event)=>{
+export const handler=async(event)=>{
     console.log("EventBridge event:", JSON.stringify(event, null, 2));
     const detail= event.detail
     console.log(JSON.stringify(detail))
@@ -23,18 +23,20 @@ exports.handler=async(event)=>{
 
     const parts=key.split("/")
 
-    if(parts.length<3)
+    if(parts.length<4)
     {
         console.log("Invalid key format, skipping:", key);
         return { statusCode: 200 };
     }
 
-    const videoId=parts[1]
-    const fileName=parts.slice(2).join('/')
+    const userId = parts[1];
+    const videoId = parts[2];
+    const fileName = parts.slice(3).join("/");
 
     const message={
-        videoId,
-        fileName,
+        userId:userId,
+        videoId:videoId,
+        fileName:fileName,
         sourceBucket: bucket,
         sourceKey: key,
         // objectSizeBytes: objectSize,
@@ -57,9 +59,9 @@ exports.handler=async(event)=>{
 
     console.log("Message sent:", result.MessageId);
     results.push({
-      videoId,
-      sourceKey: rawKey,
-      sqsMessageId: sqsResult.MessageId,
+      videoId:videoId,
+      sourceKey: key,
+      sqsMessageId: result.MessageId,
     });
   
  

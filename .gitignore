@@ -1,5 +1,6 @@
 Infrastructure/.terraform/
 Infrastructure/.terraform.lock.hcl
+Infrastructure/.terraform.tfstate.lock.info
 Lambda/enqueue_job/node_modules/
 Lambda/enqueue-job-lambda.zip
 Lambda/presigned-url-lambda.zip
